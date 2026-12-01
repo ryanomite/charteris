@@ -465,7 +465,7 @@ function onOverlayClick(e: MouseEvent) {
 
 <template>
   <Teleport to="body">
-    <div v-if="card && task" class="modal-overlay" @click="onOverlayClick">
+    <div v-if="card && task" class="modal-overlay">
       <div class="modal" @click.stop>
         <div class="modal__header">
           <input

@@ -129,7 +129,7 @@ onUnmounted(() => {
 
 <template>
   <Teleport to="body">
-    <div v-if="open" class="modal-overlay" @click="close" @keydown="onKeydown">
+    <div v-if="open" class="modal-overlay" @keydown="onKeydown">
       <div class="modal" @click.stop>
         <div class="modal__header">
           <h3>Quick Add</h3>

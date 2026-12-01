@@ -101,7 +101,7 @@ function close() {
 
 <template>
   <Teleport to="body">
-    <div v-if="open" class="modal-overlay" @click="close">
+    <div v-if="open" class="modal-overlay">
       <div class="modal" @click.stop>
         <div class="modal__header">
           <h3>Global Settings</h3>
