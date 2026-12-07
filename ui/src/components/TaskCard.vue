@@ -78,9 +78,17 @@ const cardSemanticClasses = computed(() => {
     classNames.push(`card-label-${slug}`, `label-${slug}`);
   }
 
-  const currentList = store.lists.find(l => l._id === props.card.listId);
-  if (currentList) {
-    const slug = toClassSlug(currentList.name);
+  // Classes for every list this task belongs to (via its cards), deduped.
+  const seenSlugs = new Set<string>();
+  const seenListIds = new Set<string>();
+  for (const c of store.cards) {
+    if (c.taskId !== props.card.taskId || seenListIds.has(c.listId)) continue;
+    seenListIds.add(c.listId);
+    const list = store.lists.find(l => l._id === c.listId);
+    if (!list) continue;
+    const slug = toClassSlug(list.name);
+    if (seenSlugs.has(slug)) continue;
+    seenSlugs.add(slug);
     classNames.push(`card-list-${slug}`, `list-${slug}`);
   }
   return classNames;
