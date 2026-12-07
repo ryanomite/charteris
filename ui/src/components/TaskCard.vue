@@ -75,7 +75,7 @@ const cardSemanticClasses = computed(() => {
   const classNames: string[] = [];
   for (const label of taskLabels.value) {
     const slug = toClassSlug(label!.name);
-    classNames.push(`card-label-${slug}`, `label-${slug}`);
+    classNames.push(`label-${slug}`);
   }
 
   // Classes for every list this task belongs to (via its cards), deduped.
@@ -89,7 +89,7 @@ const cardSemanticClasses = computed(() => {
     const slug = toClassSlug(list.name);
     if (seenSlugs.has(slug)) continue;
     seenSlugs.add(slug);
-    classNames.push(`card-list-${slug}`, `list-${slug}`);
+    classNames.push(`list-${slug}`);
   }
   return classNames;
 });
