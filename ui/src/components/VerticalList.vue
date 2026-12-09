@@ -345,6 +345,24 @@ async function adjournList() {
   }
 }
 
+async function removeFutureTasks() {
+  closeMenu();
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const futureCards = cards.value.filter(c => {
+    const task = store.taskById(c.taskId);
+    return task && task.dueDate && task.dueDate > todayStr;
+  });
+  for (const card of futureCards) {
+    try {
+      await api.delete(`/cards/${card._id}`);
+      store.removeCard(card._id);
+    } catch (err) {
+      console.error('Remove future task failed:', err);
+    }
+  }
+}
+
 async function archiveList() {
   closeMenu();
   if (!confirm(`Archive "${props.list.name}" and all its tasks?`)) return;
@@ -462,6 +480,12 @@ function openImportForList() {
             <button role="menuitem" class="dropdown__item" @click="adjournList">
               <i class="fas fa-times-circle"></i>
               Adjourn
+            </button>
+          </li>
+          <li v-if="list.name === 'Today' && section.slug === 'planning'" role="none">
+            <button role="menuitem" class="dropdown__item" @click="removeFutureTasks">
+              <i class="fas fa-calendar-xmark"></i>
+              Remove future tasks
             </button>
           </li>
           <li role="none">
