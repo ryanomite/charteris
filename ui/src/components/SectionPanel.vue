@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { useTaskStore } from '../stores/taskStore';
 import { useSelection } from '../composables/useSelection';
 import VerticalList from './VerticalList.vue';
+import OrphanedList from './OrphanedList.vue';
 import api from '../services/api';
 import type { ISection, ICard, IList } from '../types';
 
@@ -186,6 +187,10 @@ async function cast() {
         :section="section"
         @open-card="(c: ICard) => emit('openCard', c)"
         @open-import="(payload?: { listId?: string }) => emit('openImport', payload)"
+      />
+      <OrphanedList
+        v-if="section.slug === 'board' && store.orphanedTasks.length"
+        @open-card="(c: ICard) => emit('openCard', c)"
       />
     </div>
   </section>

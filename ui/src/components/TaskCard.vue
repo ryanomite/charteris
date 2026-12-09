@@ -9,7 +9,7 @@ import { toClassSlug } from '../utils/classNames';
 import api from '../services/api';
 import type { ICard } from '../types';
 
-const props = defineProps<{ card: ICard; sectionSlug?: string }>();
+const props = withDefaults(defineProps<{ card: ICard; sectionSlug?: string; draggable?: boolean }>(), { draggable: true });
 const emit = defineEmits<{ (e: 'open', card: ICard): void }>();
 const store = useTaskStore();
 const { onDragStart, onDragEnd, onCardTouchStart } = useDragDrop();
@@ -234,7 +234,7 @@ async function onActionClick(e: MouseEvent) {
     :style="{ borderLeftColor: priorityColor }"
     :title="shouldBeCondensed ? (task.title ?? undefined) : undefined"
     v-if="task"
-    draggable="true"
+    :draggable="draggable ? 'true' : 'false'"
     @dragstart="onDragStart(card, $event)"
     @dragend="onDragEnd"
     @touchstart="onCardTouchStart(card, $event)"

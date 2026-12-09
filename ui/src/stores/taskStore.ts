@@ -138,6 +138,11 @@ export const useTaskStore = defineStore('tasks', () => {
       });
   }
 
+const orphanedTasks = computed(() => {
+  const cardTaskIds = new Set(cards.value.map(c => c.taskId));
+  return tasks.value.filter(t => !t.archived && !cardTaskIds.has(t._id));
+});
+
   // Get task by ID
   function taskById(taskId: string): ITask | undefined {
     return tasks.value.find(t => t._id === taskId);
@@ -247,7 +252,7 @@ export const useTaskStore = defineStore('tasks', () => {
   }
 
   return {
-    sections, lists, tasks, cards, labels, globalSettings, notes, loading, showArchived, showArchivedLists, lastInteractedListId,
+    sections, lists, tasks, cards, labels, globalSettings, notes, loading, showArchived, showArchivedLists, lastInteractedListId, orphanedTasks,
     sortedSections, fetchDashboard,
     fetchGlobalSettings, updateGlobalSettings, applyGlobalSettings,
     fetchNotes, updateNotes, applyNotes,

@@ -371,12 +371,20 @@ async function save() {
       if (selectedSection?.slug === 'board') {
         // Cabinet list: move to that list
         const allTaskCards = store.cards.filter(c => c.taskId === task.value._id);
+        let hasBoardCard = false;
         for (const card of allTaskCards) {
           const cardList = store.lists.find(l => l._id === card.listId);
           const cardSection = cardList ? store.sections.find(s => s._id === cardList.sectionId) : null;
-          if (cardSection?.slug === 'board' && card.listId !== selectedList._id) {
-            await api.patch(`/cards/${card._id}/move`, { targetListId: selectedList._id });
+          if (cardSection?.slug === 'board') {
+            hasBoardCard = true;
+            if (card.listId !== selectedList._id) {
+              await api.patch(`/cards/${card._id}/move`, { targetListId: selectedList._id });
+            }
           }
+        }
+        // Orphaned task (no cards): create the card in the selected cabinet list.
+        if (!hasBoardCard) {
+          await addCardIfMissing(store, task.value._id, selectedList._id);
         }
         await store.refreshListCards([selectedList._id]);
       } else if (selectedSection?.slug === 'planning' && selectedList) {
