@@ -23,6 +23,16 @@ const hasTodayCard = computed(() => {
   return store.cards.some(c => c.taskId === task.value!._id && c.listId === todayList._id);
 });
 
+const taskLists = computed(() => {
+  if (!task.value) return [];
+  const listIds = new Set(
+    store.cards.filter(c => c.taskId === task.value!._id).map(c => c.listId)
+  );
+  return [...listIds]
+    .map(id => store.lists.find(l => l._id === id))
+    .filter(Boolean);
+});
+
 // Local editing state (copies of the task fields)
 const title = ref('');
 const description = ref('');
@@ -657,7 +667,7 @@ function onOverlayClick(e: MouseEvent) {
             <textarea
               v-model="description"
               class="modal__description"
-              rows="3"
+              rows="8"
               placeholder="Add a description..."
             ></textarea>
           </div>
@@ -700,6 +710,22 @@ function onOverlayClick(e: MouseEvent) {
               </div>
             </div>
           </div>
+
+          <!-- Debugging -->
+          <details class="modal__debug">
+            <summary>Debugging</summary>
+            <div class="modal__debug-row">
+              <span class="modal__debug-label">Task ID</span>
+              <code class="modal__debug-code">{{ task._id }}</code>
+            </div>
+            <div class="modal__debug-row">
+              <span class="modal__debug-label">Lists</span>
+              <div class="modal__debug-lists">
+                <span v-for="l in taskLists" :key="l!._id" class="label-tag">{{ l!.name }}</span>
+                <span v-if="!taskLists.length" class="modal__debug-empty">None</span>
+              </div>
+            </div>
+          </details>
         </div>
 
         <div class="modal__footer">
@@ -887,6 +913,52 @@ function onOverlayClick(e: MouseEvent) {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+/* Debugging */
+.modal__debug {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.modal__debug summary {
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+
+.modal__debug-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.modal__debug-label {
+  flex-shrink: 0;
+  min-width: 52px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.modal__debug-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.72rem;
+  color: var(--text-primary);
+  word-break: break-all;
+}
+
+.modal__debug-lists {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.modal__debug-empty {
+  font-style: italic;
+  opacity: 0.8;
 }
 
 /* Labels */
