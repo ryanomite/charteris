@@ -33,6 +33,15 @@ const taskLists = computed(() => {
     .filter(Boolean);
 });
 
+const descriptionLinks = computed(() => {
+  const raw = description.value || '';
+  const matches = raw.match(/https?:\/\/[^\s<>"'`]+/g) || [];
+  const cleaned = matches
+    .map(url => url.replace(/[.,;:!?)\]}]+$/, ''))
+    .filter(Boolean);
+  return [...new Set(cleaned)];
+});
+
 // Local editing state (copies of the task fields)
 const title = ref('');
 const description = ref('');
@@ -669,6 +678,16 @@ function onOverlayClick(e: MouseEvent) {
             </div>
           </div>
 
+          <!-- Links -->
+          <div v-if="descriptionLinks.length" class="modal__row">
+            <label class="modal__label">Links</label>
+            <ul class="modal__links">
+              <li v-for="url in descriptionLinks" :key="url">
+                <a :href="url" target="_blank" rel="noopener noreferrer">{{ url }}</a>
+              </li>
+            </ul>
+          </div>
+
           <!-- Description -->
           <div class="modal__row">
             <label class="modal__label">Description</label>
@@ -1161,6 +1180,25 @@ function onOverlayClick(e: MouseEvent) {
 
 .modal__description:focus {
   border-color: var(--accent);
+}
+
+/* Links */
+.modal__links {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.82rem;
+}
+
+.modal__links a {
+  color: #6bb6ff;
+  word-break: break-all;
+}
+
+.modal__links a:hover {
+  text-decoration: underline;
 }
 
 /* Subtasks */
