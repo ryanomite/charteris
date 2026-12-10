@@ -38,34 +38,48 @@ const filteredCards = computed(() => {
   function parseTokens(raw: string) {
     const tokens = raw.split(/[\s|]+/).filter(Boolean);
     const labelNames: string[] = [];
+    const excludedLabelNames: string[] = [];
     const dateTokens: string[] = [];
+    const excludedDateTokens: string[] = [];
     const titleTokens: string[] = [];
+    const excludedTitleTokens: string[] = [];
     let priorityRange: [number, number] | null = null;
+    let excludedPriorityRange: [number, number] | null = null;
 
     for (const token of tokens) {
-      if (token.startsWith('@')) {
-        labelNames.push(token.slice(1).toLowerCase());
-      } else if (['today', 'overdue', 'tomorrow'].includes(token.toLowerCase())) {
-        dateTokens.push(token.toLowerCase());
-      } else if (/^p[1-5](-p?[1-5])?$/i.test(token)) {
-        const parts = token.toLowerCase().replace(/p/g, '').split('-');
+      const negated = token.startsWith('!');
+      const bare = negated ? token.slice(1) : token;
+      if (!bare) continue;
+      if (bare.startsWith('@')) {
+        (negated ? excludedLabelNames : labelNames).push(bare.slice(1).toLowerCase());
+      } else if (['today', 'overdue', 'tomorrow'].includes(bare.toLowerCase())) {
+        (negated ? excludedDateTokens : dateTokens).push(bare.toLowerCase());
+      } else if (/^p[1-5](-p?[1-5])?$/i.test(bare)) {
+        const parts = bare.toLowerCase().replace(/p/g, '').split('-');
         const lo = parseInt(parts[0]);
         const hi = parts[1] !== undefined ? parseInt(parts[1]) : lo;
-        priorityRange = [Math.min(lo, hi), Math.max(lo, hi)];
+        const range: [number, number] = [Math.min(lo, hi), Math.max(lo, hi)];
+        if (negated) excludedPriorityRange = range;
+        else priorityRange = range;
       } else {
-        titleTokens.push(token.toLowerCase());
+        (negated ? excludedTitleTokens : titleTokens).push(bare.toLowerCase());
       }
     }
 
-    return { labelNames, dateTokens, titleTokens, priorityRange };
+    return { labelNames, excludedLabelNames, dateTokens, excludedDateTokens, titleTokens, excludedTitleTokens, priorityRange, excludedPriorityRange };
   }
 
   function matchesGroup(task: { title: string; dueDate: string | null; priority: number | null; labels: string[] }, group: ReturnType<typeof parseTokens>) {
     if (group.titleTokens.length && !group.titleTokens.every(t => task.title.toLowerCase().includes(t))) return false;
+    if (group.excludedTitleTokens.length && group.excludedTitleTokens.some(t => task.title.toLowerCase().includes(t))) return false;
 
     for (const name of group.labelNames) {
       const label = store.labels.find(l => l.name.toLowerCase() === name);
       if (!label || !task.labels.includes(label._id)) return false;
+    }
+    for (const name of group.excludedLabelNames) {
+      const label = store.labels.find(l => l.name.toLowerCase() === name);
+      if (label && task.labels.includes(label._id)) return false;
     }
 
     for (const dt of group.dateTokens) {
@@ -73,10 +87,19 @@ const filteredCards = computed(() => {
       if (dt === 'tomorrow' && task.dueDate !== tomorrowStr) return false;
       if (dt === 'overdue' && (!task.dueDate || task.dueDate >= todayStr)) return false;
     }
+    for (const dt of group.excludedDateTokens) {
+      if (dt === 'today' && task.dueDate === todayStr) return false;
+      if (dt === 'tomorrow' && task.dueDate === tomorrowStr) return false;
+      if (dt === 'overdue' && task.dueDate && task.dueDate < todayStr) return false;
+    }
 
     if (group.priorityRange) {
       const p = task.priority;
       if (p === null || p < group.priorityRange[0] || p > group.priorityRange[1]) return false;
+    }
+    if (group.excludedPriorityRange) {
+      const p = task.priority;
+      if (p !== null && p >= group.excludedPriorityRange[0] && p <= group.excludedPriorityRange[1]) return false;
     }
 
     return true;
