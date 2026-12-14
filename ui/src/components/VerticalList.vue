@@ -39,6 +39,8 @@ const filteredCards = computed(() => {
     const tokens = raw.split(/[\s|]+/).filter(Boolean);
     const labelNames: string[] = [];
     const excludedLabelNames: string[] = [];
+    const listNames: string[] = [];
+    const excludedListNames: string[] = [];
     const dateTokens: string[] = [];
     const excludedDateTokens: string[] = [];
     const titleTokens: string[] = [];
@@ -52,6 +54,8 @@ const filteredCards = computed(() => {
       if (!bare) continue;
       if (bare.startsWith('@')) {
         (negated ? excludedLabelNames : labelNames).push(bare.slice(1).toLowerCase());
+      } else if (bare.startsWith('#')) {
+        (negated ? excludedListNames : listNames).push(bare.slice(1).toLowerCase());
       } else if (['today', 'overdue', 'tomorrow'].includes(bare.toLowerCase())) {
         (negated ? excludedDateTokens : dateTokens).push(bare.toLowerCase());
       } else if (/^p[1-5](-p?[1-5])?$/i.test(bare)) {
@@ -66,10 +70,10 @@ const filteredCards = computed(() => {
       }
     }
 
-    return { labelNames, excludedLabelNames, dateTokens, excludedDateTokens, titleTokens, excludedTitleTokens, priorityRange, excludedPriorityRange };
+    return { labelNames, excludedLabelNames, listNames, excludedListNames, dateTokens, excludedDateTokens, titleTokens, excludedTitleTokens, priorityRange, excludedPriorityRange };
   }
 
-  function matchesGroup(task: { title: string; dueDate: string | null; priority: number | null; labels: string[] }, group: ReturnType<typeof parseTokens>) {
+  function matchesGroup(task: { title: string; dueDate: string | null; priority: number | null; labels: string[] }, group: ReturnType<typeof parseTokens>, listNames: string[]) {
     if (group.titleTokens.length && !group.titleTokens.every(t => task.title.toLowerCase().includes(t))) return false;
     if (group.excludedTitleTokens.length && group.excludedTitleTokens.some(t => task.title.toLowerCase().includes(t))) return false;
 
@@ -80,6 +84,13 @@ const filteredCards = computed(() => {
     for (const name of group.excludedLabelNames) {
       const label = store.labels.find(l => l.name.toLowerCase() === name);
       if (label && task.labels.includes(label._id)) return false;
+    }
+
+    for (const name of group.listNames) {
+      if (!listNames.some(n => n === name)) return false;
+    }
+    for (const name of group.excludedListNames) {
+      if (listNames.some(n => n === name)) return false;
     }
 
     for (const dt of group.dateTokens) {
@@ -113,9 +124,13 @@ const filteredCards = computed(() => {
   return cards.value.filter(card => {
     const task = store.tasks.find(t => t._id === card.taskId);
     if (!task) return false;
+    const taskListNames = store.cards
+      .filter(c => c.taskId === task._id)
+      .map(c => store.lists.find(l => l._id === c.listId)?.name.toLowerCase())
+      .filter((n): n is string => Boolean(n));
     return isOr
-      ? groups.some(group => matchesGroup(task, group))
-      : matchesGroup(task, groups[0]);
+      ? groups.some(group => matchesGroup(task, group, taskListNames))
+      : matchesGroup(task, groups[0], taskListNames);
   });
 });
 const activeCardCount = computed(() => filteredCards.value.length);
