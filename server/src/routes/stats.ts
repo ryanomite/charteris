@@ -35,6 +35,28 @@ router.get('/', (req: Request, res: Response) => {
     ORDER BY date ASC
   `).all(tzModifier, tzModifier, dates[0], tzModifier) as { date: string; commitments: number; completions: number }[];
 
+  // Completions broken out by priority (taskPriority is snapshotted on each event)
+  const priorityRows = db.prepare(`
+    SELECT
+      DATE(datetime(occurredAt, ?)) as date,
+      taskPriority as priority,
+      COUNT(*) as completions
+    FROM task_events
+    WHERE eventType = 'task_completed'
+      AND DATE(datetime(occurredAt, ?)) >= ?
+    GROUP BY DATE(datetime(occurredAt, ?)), taskPriority
+  `).all(tzModifier, tzModifier, dates[0], tzModifier) as { date: string; priority: number | null; completions: number }[];
+
+  const priorityKey = (p: number | null) => (p === 1 || p === 2 || p === 3 || p === 4 || p === 5 ? `p${p}` : 'none');
+  const completionsByPriority: Record<string, number[]> = {
+    p1: [], p2: [], p3: [], p4: [], p5: [], none: [],
+  };
+  const priorityMap = new Map<string, Map<string, number>>();
+  for (const r of priorityRows) {
+    if (!priorityMap.has(r.date)) priorityMap.set(r.date, new Map());
+    priorityMap.get(r.date)!.set(priorityKey(r.priority), r.completions);
+  }
+
   const rowMap = new Map(rows.map(r => [r.date, r]));
 
   const commitments: number[] = [];
@@ -48,9 +70,14 @@ router.get('/', (req: Request, res: Response) => {
     commitments.push(c);
     completions.push(x);
     percentages.push(c > 0 ? Math.min(100, Math.round((x / c) * 100)) : 0);
+
+    const byPriority = priorityMap.get(date);
+    for (const key of Object.keys(completionsByPriority)) {
+      completionsByPriority[key].push(byPriority?.get(key) ?? 0);
+    }
   }
 
-  res.json({ dates, commitments, completions, percentages });
+  res.json({ dates, commitments, completions, percentages, completionsByPriority });
 });
 
 // GET /api/v1/stats/burndown — today's open-commitment burn-down.

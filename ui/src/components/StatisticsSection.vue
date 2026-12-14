@@ -24,6 +24,7 @@ interface StatsData {
   commitments: number[];
   completions: number[];
   percentages: number[];
+  completionsByPriority?: Record<string, number[]>;
 }
 
 interface BurndownData {
@@ -106,28 +107,48 @@ const baseChartOptions = {
   },
 };
 
+const PRIORITY_SERIES: Array<{ key: string; label: string; color: string }> = [
+  { key: 'p1', label: 'P1', color: '#E53935' },
+  { key: 'p2', label: 'P2', color: '#FB8C00' },
+  { key: 'p3', label: 'P3', color: '#FDD835' },
+  { key: 'p4', label: 'P4', color: '#616161' },
+  { key: 'p5', label: 'P5', color: '#757575' },
+  { key: 'none', label: 'No priority', color: '#9e9e9e' },
+];
+
+function hexToRgba(hex: string, alpha: number): string {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
 const countChartData = computed(() => ({
   labels: data.value?.dates.map(d => d.slice(5)) ?? [],
   datasets: [
-    {
-      label: 'Commitments',
-      data: data.value?.commitments ?? [],
-      borderColor: '#ff8c00',
-      backgroundColor: 'transparent',
-      borderWidth: 2,
+    // Stacked completions by priority (P1 at the bottom … no-priority last)
+    ...PRIORITY_SERIES.map(series => ({
+      label: series.label,
+      data: data.value?.completionsByPriority?.[series.key] ?? [],
+      borderColor: series.color,
+      backgroundColor: hexToRgba(series.color, 0.25),
+      borderWidth: 1.5,
       pointRadius: 0,
       pointHoverRadius: 4,
       tension: 0.3,
-    },
+      fill: true,
+      stack: 'completions',
+    })),
     {
-      label: 'Completions',
-      data: data.value?.completions ?? [],
+      label: 'Commitments',
+      data: data.value?.commitments ?? [],
       borderColor: '#32cd32',
       backgroundColor: 'transparent',
       borderWidth: 2,
       pointRadius: 0,
       pointHoverRadius: 4,
       tension: 0.3,
+      fill: false,
     },
   ],
 }));
