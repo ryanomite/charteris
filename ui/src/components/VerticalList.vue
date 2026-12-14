@@ -55,7 +55,7 @@ const filteredCards = computed(() => {
       if (bare.startsWith('@')) {
         (negated ? excludedLabelNames : labelNames).push(bare.slice(1).toLowerCase());
       } else if (bare.startsWith('#')) {
-        (negated ? excludedListNames : listNames).push(bare.slice(1).toLowerCase());
+        (negated ? excludedListNames : listNames).push(toClassSlug(bare.slice(1)));
       } else if (['today', 'overdue', 'tomorrow'].includes(bare.toLowerCase())) {
         (negated ? excludedDateTokens : dateTokens).push(bare.toLowerCase());
       } else if (/^p[1-5](-p?[1-5])?$/i.test(bare)) {
@@ -126,8 +126,9 @@ const filteredCards = computed(() => {
     if (!task) return false;
     const taskListNames = store.cards
       .filter(c => c.taskId === task._id)
-      .map(c => store.lists.find(l => l._id === c.listId)?.name.toLowerCase())
-      .filter((n): n is string => Boolean(n));
+      .map(c => store.lists.find(l => l._id === c.listId)?.name)
+      .filter((n): n is string => Boolean(n))
+      .map(n => toClassSlug(n));
     return isOr
       ? groups.some(group => matchesGroup(task, group, taskListNames))
       : matchesGroup(task, groups[0], taskListNames);
