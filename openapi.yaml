@@ -79,6 +79,9 @@ components:
           type: string
         description:
           type: string
+        notes:
+          type: string
+          description: Outcome/rationale notes (distinct from the how-to description).
         priority:
           type: integer
           minimum: 1

@@ -60,6 +60,7 @@ function createTables(): void {
       id TEXT PRIMARY KEY,
       title TEXT NOT NULL,
       description TEXT NOT NULL DEFAULT '',
+      notes TEXT NOT NULL DEFAULT '',
       priority INTEGER CHECK(priority IS NULL OR (priority >= 1 AND priority <= 5)),
       dueDate TEXT,
       recurrence TEXT NOT NULL DEFAULT '',
@@ -151,6 +152,9 @@ function runMigrations(): void {
   }
 
   const taskCols = (db.prepare('PRAGMA table_info(tasks)').all() as any[]).map((r: any) => r.name);
+  if (!taskCols.includes('notes')) {
+    db.exec("ALTER TABLE tasks ADD COLUMN notes TEXT NOT NULL DEFAULT ''");
+  }
   if (!taskCols.includes('committedAt')) {
     db.exec('ALTER TABLE tasks ADD COLUMN committedAt TEXT');
   }

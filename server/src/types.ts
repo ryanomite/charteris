@@ -31,6 +31,7 @@ export interface Task {
   _id: string;
   title: string;
   description: string;
+  notes: string;
   priority: number | null;
   labels: string[];
   dueDate: string | null;

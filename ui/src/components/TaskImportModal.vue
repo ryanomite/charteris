@@ -9,6 +9,7 @@ import type { IList } from '../types';
 interface RawImportTask {
   title?: string;
   description?: string;
+  notes?: string;
   priority?: number | null;
   labels?: string[];
   dueDate?: string | null;
@@ -102,6 +103,7 @@ async function importOne(rawTask: RawImportTask): Promise<void> {
   const taskPayload: Record<string, unknown> = {
     title: finalTitle,
     description: rawTask.description || '',
+    notes: rawTask.notes || '',
     priority: (macros.priority ?? rawTask.priority ?? null),
     dueDate: (macros.dueDate ?? rawTask.dueDate ?? null),
     recurrence: rawTask.recurrence || '',

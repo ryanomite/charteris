@@ -45,6 +45,7 @@ const descriptionLinks = computed(() => {
 // Local editing state (copies of the task fields)
 const title = ref('');
 const description = ref('');
+const notes = ref('');
 const priority = ref<1 | 2 | 3 | 4 | 5 | null>(null);
 const dueDate = ref('');
 const recurrence = ref('');
@@ -79,6 +80,7 @@ watch(() => task.value, (t) => {
   if (t) {
     title.value = t.title;
     description.value = t.description;
+    notes.value = t.notes ?? '';
     priority.value = t.priority;
     dueDate.value = t.dueDate ? t.dueDate.split('T')[0] : '';
     recurrence.value = t.recurrence;
@@ -317,6 +319,7 @@ async function save() {
     const payload: Partial<ITask> = {
       title: finalTitle,
       description: description.value,
+      notes: notes.value,
       priority: parsed.priority ?? priority.value,
       dueDate: finalDueDate,
       recurrence: recurrence.value,
@@ -696,6 +699,17 @@ function onOverlayClick(e: MouseEvent) {
               class="modal__description"
               rows="8"
               placeholder="Add a description..."
+            ></textarea>
+          </div>
+
+          <!-- Notes (outcomes / rationale) -->
+          <div class="modal__row">
+            <label class="modal__label">Notes</label>
+            <textarea
+              v-model="notes"
+              class="modal__description modal__notes"
+              rows="4"
+              placeholder="Outcomes, rationale, follow-up context..."
             ></textarea>
           </div>
 
@@ -1180,6 +1194,14 @@ function onOverlayClick(e: MouseEvent) {
 
 .modal__description:focus {
   border-color: var(--accent);
+}
+
+.modal__notes {
+  border-color: rgba(245, 166, 35, 0.35);
+}
+
+.modal__notes:focus {
+  border-color: rgba(245, 166, 35, 0.7);
 }
 
 /* Links */

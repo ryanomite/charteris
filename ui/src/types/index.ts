@@ -24,6 +24,7 @@ export interface ITask {
   _id: string;
   title: string;
   description: string;
+  notes: string;
   priority: 1 | 2 | 3 | 4 | 5 | null;
   labels: string[];
   dueDate: string | null;

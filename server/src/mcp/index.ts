@@ -57,6 +57,7 @@ export function createMcpServer(): McpServer {
   server.tool('create_task', 'Create a new task', {
     title: z.string(),
     description: z.string().optional(),
+    notes: z.string().optional().describe('Outcome/rationale notes (separate from the how-to description)'),
     priority: z.number().min(1).max(5).optional(),
     labels: z.array(z.string()).optional(),
     dueDate: z.string().optional(),
@@ -65,6 +66,7 @@ export function createMcpServer(): McpServer {
     const task = insertTask({
       title: args.title,
       description: args.description || '',
+      notes: args.notes || '',
       priority: args.priority || null,
       labels: args.labels || [],
       dueDate: args.dueDate || null,
@@ -77,6 +79,7 @@ export function createMcpServer(): McpServer {
     taskId: z.string(),
     title: z.string().optional(),
     description: z.string().optional(),
+    notes: z.string().optional().describe('Set the outcome/rationale notes (replaces existing notes)'),
     priority: z.number().min(1).max(5).optional(),
     labels: z.array(z.string()).optional(),
     dueDate: z.string().nullable().optional(),
@@ -87,6 +90,7 @@ export function createMcpServer(): McpServer {
     const updated = updateTask(task._id, {
       title: args.title,
       description: args.description,
+      notes: args.notes,
       priority: args.priority,
       labels: args.labels,
       dueDate: args.dueDate,

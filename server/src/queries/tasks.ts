@@ -20,6 +20,7 @@ function toTask(row: any): Task {
     _id: row.id,
     title: row.title,
     description: row.description,
+    notes: row.notes ?? '',
     priority: row.priority,
     labels: getTaskLabels(row.id),
     dueDate: row.dueDate || null,
@@ -93,6 +94,7 @@ export function findTasksByParentId(parentId: string): Task[] {
 interface CreateTaskData {
   title: string;
   description?: string;
+  notes?: string;
   priority?: number | null;
   labels?: string[];
   dueDate?: string | null;
@@ -112,12 +114,13 @@ export function insertTask(data: CreateTaskData): Task {
   const ts = now();
 
   db.prepare(`
-    INSERT INTO tasks (id, title, description, priority, dueDate, recurrence, completed, archived, master, parentId, committedAt, completedAt, createdAt, updatedAt)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO tasks (id, title, description, notes, priority, dueDate, recurrence, completed, archived, master, parentId, committedAt, completedAt, createdAt, updatedAt)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     id,
     data.title,
     data.description || '',
+    data.notes || '',
     data.priority ?? null,
     data.dueDate || null,
     data.recurrence || '',
@@ -160,6 +163,7 @@ export function insertTask(data: CreateTaskData): Task {
 interface UpdateTaskData {
   title?: string;
   description?: string;
+  notes?: string;
   priority?: number | null;
   labels?: string[];
   dueDate?: string | null;
@@ -180,6 +184,7 @@ export function updateTask(id: string, data: UpdateTaskData): Task | null {
 
   if (data.title !== undefined) { sets.push('title = ?'); params.push(data.title); }
   if (data.description !== undefined) { sets.push('description = ?'); params.push(data.description); }
+  if (data.notes !== undefined) { sets.push('notes = ?'); params.push(data.notes); }
   if (data.priority !== undefined) { sets.push('priority = ?'); params.push(data.priority); }
   if (data.dueDate !== undefined) { sets.push('dueDate = ?'); params.push(data.dueDate); }
   if (data.recurrence !== undefined) { sets.push('recurrence = ?'); params.push(data.recurrence); }

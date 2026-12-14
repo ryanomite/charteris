@@ -90,6 +90,7 @@ The primary unit of work. Tasks are standalone; cards are visual instances of ta
 | id | TEXT | PRIMARY KEY | 24-char hex |
 | title | TEXT | NOT NULL | Display title |
 | description | TEXT | NOT NULL DEFAULT '' | Rich text description |
+| notes | TEXT | NOT NULL DEFAULT '' | Outcome/rationale notes (instance-specific, not propagated) |
 | priority | INTEGER | CHECK 1-4 or NULL | 1=highest (red), 2=orange, 3=yellow, 4=blue |
 | dueDate | TEXT | nullable | ISO date string (YYYY-MM-DD) |
 | recurrence | TEXT | NOT NULL DEFAULT '' | e.g. `mon,wed,fri` |
@@ -213,6 +214,7 @@ Recurrence is stored as a comma-separated day string: `mon,tue,wed,thu,fri,sat,s
 When editing a task that has a `parentId` (i.e., part of a recurring series):
 
 - **Propagated fields** (sync across series): `title`, `description`, `priority`, `labels`, `dueDate`, `recurrence`, `subtasks`
+- **Instance fields** (not propagated): `completed`, `archived`, `notes`
 - **Instance-specific fields** (NOT propagated): `completed`, `archived`
 
 Propagation updates the parent task and all sibling tasks (same `parentId`) except the one being edited.
@@ -361,8 +363,8 @@ The MCP server is available at `POST /mcp` using Streamable HTTP transport. Sess
 | `get_dashboard` | none | Full state: sections, lists, tasks (non-archived), cards, labels |
 | `list_tasks` | `completed?`, `archived?`, `label?` | Query tasks with optional filters |
 | `get_task` | `taskId` | Single task by ID |
-| `create_task` | `title`, `description?`, `priority?` (1-4), `labels?` (ID array), `dueDate?`, `recurrence?` | Creates task only (no card) |
-| `update_task` | `taskId`, `title?`, `description?`, `priority?` (1-4), `labels?`, `dueDate?` (nullable), `recurrence?` | Partial update |
+| `create_task` | `title`, `description?`, `notes?`, `priority?` (1-4), `labels?` (ID array), `dueDate?`, `recurrence?` | Creates task only (no card) |
+| `update_task` | `taskId`, `title?`, `description?`, `notes?`, `priority?` (1-4), `labels?`, `dueDate?` (nullable), `recurrence?` | Partial update |
 | `complete_task` | `taskId` | Toggle completion |
 | `archive_task` | `taskId` | Toggle archive |
 | `delete_task` | `taskId` | Delete task + cards + subtasks |

@@ -34,6 +34,7 @@ router.post('/', (req: Request, res: Response) => {
   const {
     title,
     description,
+    notes,
     priority,
     labels,
     dueDate,
@@ -148,6 +149,7 @@ router.post('/', (req: Request, res: Response) => {
   const task = insertTask({
     title: finalTitle,
     description: description || '',
+    notes: typeof notes === 'string' ? notes : '',
     priority: parsed?.priority ?? priority ?? null,
     labels: labelIds,
     dueDate: dueDate || null,
@@ -175,7 +177,7 @@ router.put('/:id', (req: Request, res: Response) => {
   if (!task) { res.status(404).json({ error: 'Task not found' }); return; }
 
   const propagatableFields = ['title', 'description', 'priority', 'labels', 'dueDate', 'recurrence', 'subtasks'];
-  const instanceFields = ['completed', 'archived'];
+  const instanceFields = ['completed', 'archived', 'notes'];
 
   const updateData: Record<string, unknown> = {};
   const propagateData: Record<string, unknown> = {};
