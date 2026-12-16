@@ -64,6 +64,7 @@ export interface TaskEvent {
   taskDueDate: string | null;
   cabinetListId: string | null;
   cabinetListName: string | null;
+  taskLabels: string[];
   taskCompleted: boolean;
   taskArchived: boolean;
 }

@@ -136,6 +136,7 @@ function createTables(): void {
       taskDueDate TEXT,
       cabinetListId TEXT,
       cabinetListName TEXT,
+      taskLabels TEXT NOT NULL DEFAULT '[]',
       taskCompleted INTEGER NOT NULL DEFAULT 0,
       taskArchived INTEGER NOT NULL DEFAULT 0
     );
@@ -269,10 +270,15 @@ function runMigrations(): void {
       taskDueDate TEXT,
       cabinetListId TEXT,
       cabinetListName TEXT,
+      taskLabels TEXT NOT NULL DEFAULT '[]',
       taskCompleted INTEGER NOT NULL DEFAULT 0,
       taskArchived INTEGER NOT NULL DEFAULT 0
     )
   `);
+  const eventCols = (db.prepare('PRAGMA table_info(task_events)').all() as any[]).map((r: any) => r.name);
+  if (!eventCols.includes('taskLabels')) {
+    db.exec("ALTER TABLE task_events ADD COLUMN taskLabels TEXT NOT NULL DEFAULT '[]'");
+  }
   db.exec('CREATE INDEX IF NOT EXISTS idx_task_events_occurredAt ON task_events(occurredAt)');
   db.exec('CREATE INDEX IF NOT EXISTS idx_task_events_taskId_occurredAt ON task_events(taskId, occurredAt)');
   db.exec('CREATE INDEX IF NOT EXISTS idx_task_events_eventType_occurredAt ON task_events(eventType, occurredAt)');

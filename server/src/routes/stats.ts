@@ -47,6 +47,17 @@ router.get('/', (req: Request, res: Response) => {
     GROUP BY DATE(datetime(occurredAt, ?)), taskPriority
   `).all(tzModifier, tzModifier, dates[0], tzModifier) as { date: string; priority: number | null; completions: number }[];
 
+  const fiveMinRows = db.prepare(`
+    SELECT
+      DATE(datetime(occurredAt, ?)) as date,
+      COUNT(*) as completions
+    FROM task_events
+    WHERE eventType = 'task_completed'
+      AND taskLabels LIKE '%"5min"%'
+      AND DATE(datetime(occurredAt, ?)) >= ?
+    GROUP BY DATE(datetime(occurredAt, ?))
+  `).all(tzModifier, tzModifier, dates[0], tzModifier) as { date: string; completions: number }[];
+
   const priorityKey = (p: number | null) => (p === 1 || p === 2 || p === 3 || p === 4 || p === 5 ? `p${p}` : 'none');
   const completionsByPriority: Record<string, number[]> = {
     p1: [], p2: [], p3: [], p4: [], p5: [], none: [],
@@ -56,12 +67,14 @@ router.get('/', (req: Request, res: Response) => {
     if (!priorityMap.has(r.date)) priorityMap.set(r.date, new Map());
     priorityMap.get(r.date)!.set(priorityKey(r.priority), r.completions);
   }
+  const fiveMinMap = new Map(fiveMinRows.map(r => [r.date, r.completions]));
 
   const rowMap = new Map(rows.map(r => [r.date, r]));
 
   const commitments: number[] = [];
   const completions: number[] = [];
   const percentages: number[] = [];
+  const completions5min: number[] = [];
 
   for (const date of dates) {
     const row = rowMap.get(date);
@@ -70,6 +83,7 @@ router.get('/', (req: Request, res: Response) => {
     commitments.push(c);
     completions.push(x);
     percentages.push(c > 0 ? Math.min(100, Math.round((x / c) * 100)) : 0);
+    completions5min.push(fiveMinMap.get(date) ?? 0);
 
     const byPriority = priorityMap.get(date);
     for (const key of Object.keys(completionsByPriority)) {
@@ -77,7 +91,7 @@ router.get('/', (req: Request, res: Response) => {
     }
   }
 
-  res.json({ dates, commitments, completions, percentages, completionsByPriority });
+  res.json({ dates, commitments, completions, percentages, completionsByPriority, completions5min });
 });
 
 // GET /api/v1/stats/burndown — today's open-commitment burn-down.

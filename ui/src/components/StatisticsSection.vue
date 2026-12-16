@@ -25,6 +25,7 @@ interface StatsData {
   completions: number[];
   percentages: number[];
   completionsByPriority?: Record<string, number[]>;
+  completions5min?: number[];
 }
 
 interface BurndownData {
@@ -143,6 +144,17 @@ const countChartData = computed(() => ({
       label: 'Commitments',
       data: data.value?.commitments ?? [],
       borderColor: '#32cd32',
+      backgroundColor: 'transparent',
+      borderWidth: 2,
+      pointRadius: 0,
+      pointHoverRadius: 4,
+      tension: 0.3,
+      fill: false,
+    },
+    {
+      label: '5min',
+      data: data.value?.completions5min ?? [],
+      borderColor: '#00FFFF',
       backgroundColor: 'transparent',
       borderWidth: 2,
       pointRadius: 0,
