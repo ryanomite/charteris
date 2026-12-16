@@ -49,13 +49,16 @@ router.get('/', (req: Request, res: Response) => {
 
   const fiveMinRows = db.prepare(`
     SELECT
-      DATE(datetime(occurredAt, ?)) as date,
+      DATE(datetime(e.occurredAt, ?)) as date,
       COUNT(*) as completions
-    FROM task_events
-    WHERE eventType = 'task_completed'
-      AND taskLabels LIKE '%"5min"%'
-      AND DATE(datetime(occurredAt, ?)) >= ?
-    GROUP BY DATE(datetime(occurredAt, ?))
+    FROM task_events e
+    JOIN tasks t ON t.id = e.taskId
+    JOIN task_labels tl ON tl.taskId = t.id
+    JOIN labels l ON l.id = tl.labelId
+    WHERE e.eventType = 'task_completed'
+      AND l.name = '5min'
+      AND DATE(datetime(e.occurredAt, ?)) >= ?
+    GROUP BY DATE(datetime(e.occurredAt, ?))
   `).all(tzModifier, tzModifier, dates[0], tzModifier) as { date: string; completions: number }[];
 
   const priorityKey = (p: number | null) => (p === 1 || p === 2 || p === 3 || p === 4 || p === 5 ? `p${p}` : 'none');
